@@ -7,12 +7,16 @@ on:
 
 jobs:
   test:
-    # ubuntu-latest no longer offers Python 3.9, which we still support.
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        # ubuntu-latest no longer offers Python 3.9, which we still support.
+        os: [ubuntu-24.04]
         python-version: ["3.9", "3.11", "3.13"]
+        include:
+          - os: windows-latest
+            python-version: "3.13"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

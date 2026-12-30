@@ -114,6 +114,9 @@ class FileStorage(Storage):
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, self.path)
+        if os.name == "nt":
+            # Windows cannot open a directory with os.open for the fsync below.
+            return
         # Fsync the directory so the rename itself survives a power loss;
         # without this the file contents are durable but the name may not be.
         dir_fd = os.open(directory, os.O_RDONLY)

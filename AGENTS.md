@@ -10,7 +10,7 @@ A Raft consensus core in pure Python: leader election, log replication, PreVote 
 python -m unittest discover -s tests -v
 ```
 
-There is nothing to install. On Windows two `FileStorage` tests currently fail with `PermissionError` ([#3](https://github.com/Sanjays2402/raft/issues/3)).
+There is nothing to install.
 
 ## Where things are
 
