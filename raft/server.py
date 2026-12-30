@@ -87,6 +87,16 @@ def apply_command(state: Dict[str, Any], command: Any) -> bool:
     return True
 
 
+def format_status(node_id: str, node: RaftNode) -> str:
+    """Render the role from a single state read."""
+    role = node.state
+    extra = " <- LEADER" if role == LEADER else ""
+    return (
+        f"[{node_id}] term={node.current_term} state={role.upper()} "
+        f"commit={node.commit_index} log={node.log.last_index()}{extra}"
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run a Raft node.")
     parser.add_argument("--id", required=True, help="This node's id, e.g. n1")
@@ -143,12 +153,7 @@ def main() -> None:
     try:
         while True:
             time.sleep(1.0)
-            role = node.state.upper()
-            extra = " <- LEADER" if role == LEADER else ""
-            print(
-                f"[{args.id}] term={node.current_term} state={role} "
-                f"commit={node.commit_index} log={node.log.last_index()}{extra}"
-            )
+            print(format_status(args.id, node))
     except KeyboardInterrupt:
         stop.set()
         print(f"[{args.id}] shutting down")
