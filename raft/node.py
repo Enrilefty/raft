@@ -230,14 +230,17 @@ class RaftNode:
     def can_serve_read(self) -> bool:
         """Lease-based linearizable read check.
 
-        True only on a leader that has heard from a majority recently
+        True only on a leader that has committed an entry in its current
+        term (Raft dissertation section 6.4) and heard from a majority recently
         enough that no other leader can have been elected in the meantime
         (followers cannot time out before the minimum election timeout,
-        and the leader lease uses the maximum). Single-node clusters can
-        always serve reads. Callers should still only read state applied
+        and the leader lease uses the maximum). Single-node clusters do
+        not require peer contact. Callers should still only read state applied
         up to ``commit_index``.
         """
         if self.state != LEADER:
+            return False
+        if self.commit_index == 0 or self.log.term_at(self.commit_index) != self.current_term:
             return False
         if not self.peers:
             return True
