@@ -2,7 +2,18 @@
 
 import unittest
 
-from raft.server import apply_command, parse_peers
+from raft.server import apply_command, parse_peers, format_status
+from tests.cluster import Cluster
+
+
+class TestStatusLine(unittest.TestCase):
+    def test_only_leader_has_marker(self):
+        cluster = Cluster(["n1", "n2", "n3"])
+        self.assertTrue(cluster.run_until(lambda: len(cluster.leaders()) == 1))
+        for node in cluster.nodes.values():
+            line = format_status(node.id, node)
+            self.assertIn("state=" + node.state.upper(), line)
+            self.assertEqual(line.endswith(" <- LEADER"), node is cluster.leader())
 
 
 class TestParsePeers(unittest.TestCase):
