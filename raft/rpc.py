@@ -68,6 +68,11 @@ def append_entries_response(
     conflict_index: int = 0,
     conflict_term: int = 0,
 ) -> Dict[str, Any]:
+    # On success, last_log_index is the last index the request covered
+    # (prev_log_index + number of entries), the paper's matchIndex. It is not
+    # the length of the follower's log, which may still have a stale tail.
+    # On failure it is the last index of the follower's log.
+    #
     # conflict_index/conflict_term implement the fast-backoff optimization
     # from section 5.3 of the Raft paper: on a consistency-check failure
     # the follower tells the leader where its log actually ends or where
