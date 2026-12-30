@@ -629,20 +629,25 @@ class RaftNode:
             index += 1
         self._persist()
 
+        # The last index this RPC proves we share with the leader. Our log may
+        # be longer: anything past this point can be a stale uncommitted tail.
+        last_new_index = prev_index + len(msg["entries"])
         if msg["leader_commit"] > self.commit_index:
             # Paper, AppendEntries receiver rule 5: never commit past the
             # last entry this RPC actually carried. Our log may be longer
             # than the leader's prefix (a stale uncommitted suffix), and
             # committing into that suffix would apply entries the leader
             # never committed.
-            last_new_index = prev_index + len(msg["entries"])
             self.commit_index = min(msg["leader_commit"], last_new_index)
             self._apply_committed()
         return append_entries_response(
             sender=self.id,
             term=self.current_term,
             success=True,
-            last_log_index=self.log.last_index(),
+            # Not our log's last index: the leader counts this as replicated,
+            # so including a stale tail would let it commit entries that no
+            # majority stores.
+            last_log_index=last_new_index,
         )
 
     def _maybe_send_timeout_now(self) -> None:
@@ -676,10 +681,10 @@ class RaftNode:
         peer = msg["from"]
         self._peer_ack_at[peer] = self.clock()
         if msg["success"]:
-            # Responses can arrive out of order or describe a follower log
-            # longer than ours (stale suffix). Match index is a high-water
-            # mark: never let it regress, and never credit a follower with
-            # entries beyond our own log.
+            # On success, last_log_index is the last entry our RPC covered.
+            # Responses can arrive out of order, so match index is a
+            # high-water mark: never let it regress, and never credit a
+            # follower with entries beyond our own log.
             matched = min(msg["last_log_index"], self.log.last_index())
             if matched > self._match_index.get(peer, 0):
                 self._match_index[peer] = matched
